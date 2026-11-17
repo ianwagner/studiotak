@@ -1,3 +1,4 @@
+import { getLearnPostHref } from "@/lib/learnProducts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -5,16 +6,16 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { LearnLibrary } from "@/components/LearnLibrary";
 import { getNavigationItems } from "@/lib/navigation";
 import { getPublishedPageBySlug } from "@/lib/pageContent";
-import { getGhostPosts } from "@/lib/ghost";
+import { getLearnPosts } from "@/lib/ghost";
 import { getCanonicalUrl, getSiteUrl } from "@/lib/siteUrl";
 import { excludePartnerPosts } from "@/lib/partners";
 
 export const revalidate = 120;
 export const dynamic = "force-static";
 
-const FALLBACK_TITLE = "Learn — Guides & Reference";
+const FALLBACK_TITLE = "Brand, design & creative strategy guides | Studio Tak";
 const FALLBACK_DESCRIPTION =
-  "Search guides and Reference articles, organized by topic from Ghost tags.";
+  "Studio Tak guides to brand, design, and creative strategy, with advertising resources from Campfire.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublishedPageBySlug("/learn");
@@ -39,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
     };
   }
   return {
-    title: page.seoTitle || page.title,
+    title: FALLBACK_TITLE,
     description: page.metaDescription || FALLBACK_DESCRIPTION,
     alternates: { canonical },
     robots: {
@@ -47,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
       follow: !page.nofollow
     },
     openGraph: {
-      title: page.ogTitle || page.seoTitle || page.title,
+      title: FALLBACK_TITLE,
       description: page.ogDescription || page.metaDescription || FALLBACK_DESCRIPTION,
       url: canonical,
       siteName: "Studio Tak",
@@ -56,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: page.socialImage?.url ? "summary_large_image" : "summary",
-      title: page.twitterTitle || page.ogTitle || page.seoTitle || page.title,
+      title: FALLBACK_TITLE,
       description: page.twitterDescription || page.ogDescription || page.metaDescription || FALLBACK_DESCRIPTION,
       images: page.socialImage?.url ? [page.socialImage.url] : undefined
     }
@@ -67,7 +68,7 @@ export default async function LearnPage() {
   const [navItems, pageData, allPosts] = await Promise.all([
     getNavigationItems(),
     getPublishedPageBySlug("/learn"),
-    getGhostPosts()
+    getLearnPosts()
   ]);
   if (!pageData) return notFound();
   const posts = excludePartnerPosts(allPosts);
@@ -76,7 +77,7 @@ export default async function LearnPage() {
   const blogJsonLd = {
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: pageData.seoTitle || pageData.title || FALLBACK_TITLE,
+    name: FALLBACK_TITLE,
     description: pageData.metaDescription || FALLBACK_DESCRIPTION,
     url: new URL("/learn", siteBase).toString(),
     publisher: {
@@ -89,7 +90,7 @@ export default async function LearnPage() {
           blogPost: posts.slice(0, 10).map((post) => ({
             "@type": "BlogPosting",
             headline: post.title,
-            url: new URL(`/learn/${post.slug}`, siteBase).toString(),
+            url: new URL(getLearnPostHref(post), siteBase).toString(),
             ...(post.published_at ? { datePublished: post.published_at } : {}),
             ...(post.updated_at ? { dateModified: post.updated_at } : {}),
             ...(post.feature_image ? { image: post.feature_image } : {}),

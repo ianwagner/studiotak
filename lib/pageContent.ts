@@ -1,3 +1,4 @@
+import { selectLearnPosts } from "./learnProducts";
 import { collection, documentId, getDocs, getFirestore, limit, query, where } from "firebase/firestore";
 import type {
   ArticleFeaturedBlock,
@@ -219,7 +220,7 @@ const mergePageWithArticles = async (page: PageRecord | null, tagOverride?: stri
     if (tagCache.has(key)) {
       return tagCache.get(key) ?? [];
     }
-    const posts = excludePartnerPosts(await getGhostPosts(key));
+    const posts = selectLearnPosts(excludePartnerPosts(await getGhostPosts(key)));
     tagCache.set(key, posts);
     return posts;
   };

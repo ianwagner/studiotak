@@ -1,5 +1,6 @@
 "use client";
 
+import { getLearnPostHref, getLearnSeriesHref, isCampfirePost } from "@/lib/learnProducts";
 import Link from "next/link";
 import { BookOpen, ChevronDown, GitCompareArrows, GraduationCap, LibraryBig, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -114,10 +115,10 @@ export function LearnSidebar({
                 {availableSeries.map((series) => (
                   <Link
                     className={`learn-sidebar-series-link ${currentSeriesSlug === series.slug ? "is-current" : ""}`}
-                    href={`/learn/series/${series.slug}`}
+                    href={getLearnSeriesHref(series.slug)}
                     key={series.slug}
                   >
-                    <span>{series.title}</span>
+                    <span>{series.title} <small>on Campfire ↗</small></span>
                   </Link>
                 ))}
               </div>
@@ -127,10 +128,10 @@ export function LearnSidebar({
                 {postsByGroup[group.key].map((post) => (
                   <Link
                     key={post.id}
-                    href={`/learn/${post.slug}`}
+                    href={getLearnPostHref(post)}
                     className={`learn-sidebar-article ${currentPostSlug === post.slug ? "is-current" : ""}`}
                   >
-                    {getLearnDisplayTitle(post)}
+                    {getLearnDisplayTitle(post)}{isCampfirePost(post) ? <small> on Campfire ↗</small> : null}
                   </Link>
                 ))}
               </div>
@@ -152,10 +153,10 @@ export function LearnSidebar({
                         .map((post) => (
                           <Link
                             key={post.id}
-                            href={`/learn/${post.slug}`}
+                            href={getLearnPostHref(post)}
                             className={`learn-sidebar-article ${currentPostSlug === post.slug ? "is-current" : ""}`}
                           >
-                            {getLearnDisplayTitle(post)}
+                            {getLearnDisplayTitle(post)}{isCampfirePost(post) ? <small> on Campfire ↗</small> : null}
                           </Link>
                         ))}
                     </div>

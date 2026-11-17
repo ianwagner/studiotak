@@ -1660,6 +1660,22 @@ main {
   line-height: 1.25;
 }
 
+.learn-external-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.learn-library-article .learn-external-label {
+  grid-column: 1;
+  margin-top: 2px;
+}
+
 .learn-topic-card-visual {
   position: absolute;
   top: 18px;
@@ -1758,6 +1774,7 @@ main {
 }
 
 .learn-article-card.has-feature-artwork .learn-article-card-title,
+.learn-article-card.has-feature-artwork .learn-external-label,
 .learn-article-card.has-feature-artwork .learn-article-card-excerpt,
 .learn-article-card.has-feature-artwork .learn-article-card-footer {
   margin-right: 20px;
@@ -2152,6 +2169,7 @@ main {
   }
 
   .learn-article-card.has-feature-artwork .learn-article-card-title,
+  .learn-article-card.has-feature-artwork .learn-external-label,
   .learn-article-card.has-feature-artwork .learn-article-card-excerpt,
   .learn-article-card.has-feature-artwork .learn-article-card-footer {
     margin-right: 18px;

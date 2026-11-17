@@ -1,3 +1,5 @@
+import { LearnCampfireLabel } from "@/components/LearnCampfireLabel";
+import { getLearnPostHref, isCampfirePost } from "@/lib/learnProducts";
 import { ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
 import { getReadingTimeMinutes, type GhostPost } from "@/lib/ghost";
@@ -18,7 +20,7 @@ export function LearnArticleCard({
   const readingTimeMinutes = getReadingTimeMinutes(post);
 
   return (
-    <Link href={`/learn/${post.slug}`} className={`learn-article-card${imageUrl ? " has-feature-artwork" : ""}`}>
+    <Link href={getLearnPostHref(post)} className={`learn-article-card${imageUrl ? " has-feature-artwork" : ""}`}>
       {imageUrl ? (
         <span className="learn-article-card-media">
           <img
@@ -32,6 +34,7 @@ export function LearnArticleCard({
         </span>
       ) : null}
       <span className="learn-article-card-title">{getLearnDisplayTitle(post)}</span>
+      {isCampfirePost(post) ? <LearnCampfireLabel /> : null}
       {post.excerpt ? <span className="learn-article-card-excerpt">{post.excerpt}</span> : null}
       <span className="learn-article-card-footer">
         <span className="learn-article-card-action">

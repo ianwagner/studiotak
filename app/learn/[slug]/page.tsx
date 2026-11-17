@@ -1,8 +1,9 @@
+import { getLearnPostHref, getLearnSeriesHref, isStudioTakPost } from "@/lib/learnProducts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Script from "next/script";
 import { Clock } from "lucide-react";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LearnSidebar } from "@/components/LearnSidebar";
@@ -14,10 +15,10 @@ import { getLearnDisplayTitle, getLearnGroupForPost, getLearnTopicForPost, LEARN
 import { getLearnSeriesMembership } from "@/lib/learnSeries";
 import { buildLearnTableOfContents } from "@/lib/learnTableOfContents";
 import { getNavigationItems } from "@/lib/navigation";
-import { getGhostPostBySlug, getGhostPosts, getReadingTimeMinutes, type GhostPost } from "@/lib/ghost";
+import { getGhostPostBySlug, getGhostPosts, getLearnPosts, getReadingTimeMinutes, type GhostPost } from "@/lib/ghost";
 import { getGhostImageSrcSet, getOptimizedGhostImageUrl } from "@/lib/ghostImage";
 import { getCanonicalUrl, getSiteUrl } from "@/lib/siteUrl";
-import { excludePartnerPosts, isPartnerPost } from "@/lib/partners";
+import { excludePartnerPosts } from "@/lib/partners";
 
 export const revalidate = 120;
 export const dynamic = "force-static";
@@ -27,7 +28,7 @@ type PageParams = {
 };
 
 export async function generateStaticParams() {
-  const posts = await getGhostPosts();
+  const posts = await getGhostPosts("product-studiotak");
   return excludePartnerPosts(posts).map((post) => ({ slug: post.slug }));
 }
 
@@ -107,16 +108,8 @@ const getRelatedPosts = (current: GhostPost, allPosts: GhostPost[], limit = 3): 
 };
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
-  const post = await getGhostPostBySlug(params.slug);
-  if (!post) return {};
-
-  if (isPartnerPost(post)) {
-    return {
-      title: post.meta_title || `${post.title} | Studio Tak Partner`,
-      description: post.meta_description || post.excerpt || undefined,
-      alternates: { canonical: getCanonicalUrl(`/partners/${post.slug}`) }
-    };
-  }
+  const post = await getGhostPostBySlug(params.slug, "product-studiotak");
+  if (!post || !isStudioTakPost(post)) return {};
 
   const canonical = getCanonicalUrl(`/learn/${post.slug}`, post.canonical_url);
   const title = post.meta_title || post.title;
@@ -155,17 +148,14 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
 export default async function LearnPostPage({ params }: PageParams) {
   const [navItems, post, allGhostPosts] = await Promise.all([
     getNavigationItems(),
-    getGhostPostBySlug(params.slug),
-    getGhostPosts()
+    getGhostPostBySlug(params.slug, "product-studiotak"),
+    getLearnPosts()
   ]);
 
-  if (!post) {
+  if (!post || !isStudioTakPost(post)) {
     return notFound();
   }
 
-  if (isPartnerPost(post)) {
-    permanentRedirect(`/partners/${post.slug}`);
-  }
 
   const allPosts = excludePartnerPosts(allGhostPosts);
 
@@ -287,15 +277,15 @@ export default async function LearnPostPage({ params }: PageParams) {
                     You’re reading: {seriesMembership.series.steps[seriesMembership.stepIndex].title}
                   </span>
                   <div className="learn-series-progress-actions">
-                    <Link href={`/learn/series/${seriesMembership.series.slug}`} className="learn-series-progress-link">
+                    <Link href={getLearnSeriesHref(seriesMembership.series.slug)} className="learn-series-progress-link">
                       View all steps
                     </Link>
                     {nextSeriesStep ? (
-                      <Link href={`/learn/${nextSeriesStep.postSlug}`} className="learn-series-progress-next">
+                      <Link href={getLearnPostHref(nextSeriesStep.post)} className="learn-series-progress-next">
                         Next: {nextSeriesStep.title}
                       </Link>
                     ) : (
-                      <Link href={`/learn/series/${seriesMembership.series.slug}`} className="learn-series-progress-next">
+                      <Link href={getLearnSeriesHref(seriesMembership.series.slug)} className="learn-series-progress-next">
                         Review steps
                       </Link>
                     )}

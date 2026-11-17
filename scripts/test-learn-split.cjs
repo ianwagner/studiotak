@@ -1,0 +1,75 @@
+// Run with node scripts/test-learn-split.cjs. No live Ghost or email calls.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
+function load(file, dependencies = {}, globals = {}) {
+  const output = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
+  }).outputText;
+  const exports = {};
+  vm.runInNewContext(output, {
+    exports, require: name => dependencies[name] ?? require(name),
+    URL, URLSearchParams, console, ...globals
+  }, { filename: file });
+  return exports;
+}
+const products = load('lib/learnProducts.ts');
+const post = (slug, product) => ({ id: slug, slug, title: slug, tags: product ? [{ slug: product }] : [] });
+const studio = post('studio-guide', 'product-studiotak');
+const campfire = post('campfire-guide', 'product-campfire');
+const untagged = post('help');
+assert.equal(products.getLearnPostHref(studio), '/learn/studio-guide');
+assert.equal(products.getLearnPostHref(campfire), 'https://campfireads.io/learn/campfire-guide');
+assert.equal(products.selectLearnPosts([campfire, untagged, studio]).map(p => p.slug).join(','), 'studio-guide,campfire-guide');
+assert.equal(products.isStudioTakPost({ ...studio, tags: [...studio.tags, ...campfire.tags] }), false);
+let requestedUrl;
+const ghost = load('lib/ghost.ts', { './learnProducts': products }, {
+  process: { env: { GHOST_CONTENT_URL: 'https://ghost.example', GHOST_CONTENT_API_KEY: 'test-key' } },
+  fetch: async url => {
+    requestedUrl = new URL(url);
+    const filter = requestedUrl.searchParams.get('filter');
+    return { ok: true, json: async () => ({ posts: filter.includes('slug:') ? (filter.includes('campfire-guide') ? [campfire] : []) : [campfire, studio] }) };
+  }
+});
+const { middleware } = load('middleware.ts', {
+  './lib/ghost': ghost, './lib/learnProducts': products,
+  'next/server': { NextResponse: {
+    redirect: (url, status) => ({ status, location: url.toString() }),
+    next: () => ({ status: 200 })
+  } }
+});
+(async () => {
+  await ghost.getGhostPostBySlug('studio-guide', 'product-studiotak');
+  assert.equal(requestedUrl.searchParams.get('filter'), 'slug:"studio-guide"+tag:product-studiotak');
+  const library = await ghost.getLearnPosts();
+  assert.equal(requestedUrl.searchParams.get('filter'), 'tag:[product-studiotak,product-campfire]');
+  assert.equal(library[0].slug, 'studio-guide');
+  const request = path => ({ nextUrl: new URL(path, 'https://www.studiotak.co') });
+  const moved = await middleware(request('/learn/campfire-guide?utm_source=test'));
+  assert.equal(moved.status, 301);
+  assert.equal(moved.location, 'https://campfireads.io/learn/campfire-guide?utm_source=test');
+  for (const slug of ['make-better-meta-ads', 'build-a-creative-testing-system', 'master-meta-creative-scaling', 'build-a-branded-meta-ad-strategy']) {
+    const series = await middleware(request(`/learn/series/${slug}`));
+    assert.equal(series.status, 301);
+    assert.equal(series.location, `https://campfireads.io/learn/series/${slug}`);
+  }
+  assert.equal((await middleware(request('/learn/studio-guide'))).status, 200);
+  assert.equal((await middleware(request('/learn/unknown'))).status, 200);
+  assert.equal((await middleware(request('/learn/topics/learn/meta'))).status, 200);
+  const sitemap = load('app/sitemap.ts', {
+    '@/lib/ghost': { getGhostPosts: async () => [studio, campfire, untagged] },
+    '@/lib/learnProducts': products,
+    '@/lib/pageContent': { getPublishedPages: async () => [
+      { slug: '/learn' }, { slug: '/learn/campfire-guide' },
+      { slug: '/learn/series/make-better-meta-ads' }, { slug: '/learn/topics/learn/meta' }
+    ], normalizeSlugPath: slug => slug },
+    '@/lib/siteUrl': { getSiteUrl: () => 'https://www.studiotak.co' },
+    '@/lib/partners': { excludePartnerPosts: posts => posts, isPartnerPost: () => false }
+  }).default;
+  const urls = (await sitemap()).map(entry => entry.url);
+  assert.ok(urls.includes('https://www.studiotak.co/learn/studio-guide'));
+  assert.ok(urls.includes('https://www.studiotak.co/learn/topics/learn/meta'));
+  assert.ok(!urls.some(url => url.includes('campfire-guide') || url.includes('/series/') || url.endsWith('/help')));
+  console.log('Learn split checks passed: product filtering, ordering, destinations, 301s, query preservation, and route fallthrough.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,5 +1,6 @@
 "use client";
 
+import { getLearnPostHref, isCampfirePost } from "@/lib/learnProducts";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -4799,12 +4800,13 @@ const ArticleFeaturedBlockSection = ({ block }: { block: ArticleFeaturedBlock })
   const imageSrcSet = post.feature_image ? getGhostImageSrcSet(post.feature_image) : undefined;
   return (
     <section className="container learn-shell learn-featured-section" style={{ display: "grid", gap: 24 }}>
-      <Link href={`/learn/${post.slug}`} className="learn-featured-link">
+      <Link href={getLearnPostHref(post)} className="learn-featured-link">
         <div className="learn-featured">
           <div className="learn-featured-content">
             <div className="learn-featured-meta">
               {published ? <span className="learn-date">{published}</span> : null}
             </div>
+            {isCampfirePost(post) ? <small>on Campfire ↗</small> : null}
             <h2 className="learn-featured-title">{post.title}</h2>
             {post.excerpt ? <p style={{ color: "var(--muted)", margin: 0 }}>{post.excerpt}</p> : null}
             <span className="btn learn-featured-cta">Read more</span>

@@ -90,7 +90,7 @@ const normalizeGhostTag = (value?: string | null): string | null => {
   return trimmed.replace(/^#/, "").replace(/[:\s]+/g, "-").toLowerCase();
 };
 
-export async function getGhostPosts(tag?: string | null): Promise<GhostPost[]> {
+export async function getGhostPosts(tag?: string | null, productsOnly = false): Promise<GhostPost[]> {
   const params = new URLSearchParams({
     include: "tags,authors",
     limit: "all",
@@ -114,6 +114,10 @@ export async function getGhostPosts(tag?: string | null): Promise<GhostPost[]> {
   if (normalizedTag) {
     params.set("filter", `tag:${normalizedTag}`);
   }
+  if (productsOnly) {
+    const productFilter = "tag:[product-studiotak,product-campfire]";
+    params.set("filter", normalizedTag ? `tag:${normalizedTag}+${productFilter}` : productFilter);
+  }
   const data = await fetchGhost<GhostListResponse>("posts/", params);
   return (data?.posts ?? []).map((post) => {
     const readingTimeMinutes = getReadingTimeMinutes(post);
@@ -122,11 +126,11 @@ export async function getGhostPosts(tag?: string | null): Promise<GhostPost[]> {
   });
 }
 
-export async function getGhostPostBySlug(slug: string): Promise<GhostPost | null> {
+export async function getGhostPostBySlug(slug: string, tag?: string): Promise<GhostPost | null> {
   const params = new URLSearchParams({
     include: "tags,authors",
     limit: "1",
-    filter: `slug:${slug}`,
+    filter: `slug:${JSON.stringify(slug)}${tag ? `+tag:${normalizeGhostTag(tag)}` : ""}`,
     fields: [
       "id",
       "title",
@@ -159,4 +163,10 @@ export async function getGhostPageBySlug(slug: string): Promise<GhostPost | null
     new URLSearchParams({ fields: "id,slug,title,html,published_at,updated_at,meta_title,meta_description" })
   );
   return data?.pages?.[0] ?? null;
+}
+
+/** Only product-tagged articles belong in the shared Learn library. */
+export async function getLearnPosts(): Promise<GhostPost[]> {
+  const { selectLearnPosts } = await import("./learnProducts");
+  return selectLearnPosts(await getGhostPosts(undefined, true));
 }

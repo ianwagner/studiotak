@@ -13,7 +13,7 @@ export function LearnSeriesCard({ series }: LearnSeriesCardProps) {
 
   return (
     <Link
-      href={`/learn/series/${series.slug}`}
+      href={`https://campfireads.io/learn/series/${series.slug}`}
       className="learn-topic-card learn-series-card has-visual"
     >
       <span className={`learn-topic-card-visual learn-series-card-media${series.iconSrc ? " is-icon" : ""}`} aria-hidden="true">
@@ -32,7 +32,7 @@ export function LearnSeriesCard({ series }: LearnSeriesCardProps) {
       </span>
       <span className="learn-topic-card-title learn-series-card-title">{series.title}</span>
       <span className="learn-topic-card-action learn-series-card-action">
-        View steps <ArrowRight aria-hidden="true" size={17} strokeWidth={1.8} />
+        View steps · on Campfire ↗ <ArrowRight aria-hidden="true" size={17} strokeWidth={1.8} />
       </span>
     </Link>
   );

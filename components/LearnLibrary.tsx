@@ -1,5 +1,7 @@
 "use client";
 
+import { LearnCampfireLabel } from "@/components/LearnCampfireLabel";
+import { getLearnPostHref, isCampfirePost, isStudioTakPost } from "@/lib/learnProducts";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -36,8 +38,9 @@ const getTopicHref = (group: LearnGroupKey, topic: string) =>
   `/learn/topics/${group}/${encodeURIComponent(topic)}`;
 
 const ArticleLink = ({ post }: { post: GhostPost }) => (
-  <Link href={`/learn/${post.slug}`} className="learn-library-article">
+  <Link href={getLearnPostHref(post)} className="learn-library-article">
     <span className="learn-library-article-title">{getLearnDisplayTitle(post)}</span>
+    {isCampfirePost(post) ? <LearnCampfireLabel /> : null}
     {post.excerpt ? <span className="learn-library-article-excerpt">{post.excerpt}</span> : null}
     <ArrowRight aria-hidden="true" size={18} strokeWidth={1.8} />
   </Link>
@@ -144,9 +147,15 @@ export function LearnLibrary({ posts, initialGroup, initialTopic }: LearnLibrary
       ...group,
       topics: Array.from(topics.entries())
         .map(([topic, topicPosts]) => ({ topic, posts: topicPosts }))
-        .sort((a, b) => (a.topic < b.topic ? -1 : a.topic > b.topic ? 1 : 0))
+        .sort((a, b) =>
+          Number(b.posts.some(isStudioTakPost)) - Number(a.posts.some(isStudioTakPost)) ||
+          a.topic.localeCompare(b.topic)
+        )
     };
-  });
+  }).sort((a, b) =>
+    Number(b.topics.some((topic) => topic.posts.some(isStudioTakPost))) -
+    Number(a.topics.some((topic) => topic.posts.some(isStudioTakPost)))
+  );
 
   const selectTopic = (group: LearnGroupKey, topic: string) => {
     setActiveGroup(group);
@@ -167,7 +176,8 @@ export function LearnLibrary({ posts, initialGroup, initialTopic }: LearnLibrary
 
         <div className="learn-library-main">
           <div className="learn-library-hero">
-            <h1 id="learn-title">How can we help?</h1>
+            <h1 id="learn-title">Build a stronger brand with Studio Tak</h1>
+            <p>Explore Studio Tak’s guides to design, brand, and creative strategy, plus advertising guides from Campfire.</p>
             <label className="learn-search" htmlFor="learn-main-search">
               <span className="visually-hidden">Search Learn guides</span>
               <Search aria-hidden="true" size={20} strokeWidth={1.8} />

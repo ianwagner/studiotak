@@ -1,7 +1,8 @@
+import { getLearnPostHref, isCampfirePost } from "@/lib/learnProducts";
 import Link from "next/link";
 import type { Route } from "next";
 import type { NavigationItemRecord } from "@/lib/admin/navigation";
-import { getGhostPosts, type GhostPost } from "@/lib/ghost";
+import { getLearnPosts, type GhostPost } from "@/lib/ghost";
 import { getLearnDisplayTitle, getLearnGroupForPost, getLearnTopicForPost } from "@/lib/learnTaxonomy";
 import { getNavigationItems } from "@/lib/navigation";
 import { isPartnerPost } from "@/lib/partners";
@@ -93,15 +94,15 @@ const isCampfireComparePost = (post: GhostPost) =>
 const getCompareFooterArticles = (posts: GhostPost[]) =>
   posts.filter((post) => !isPartnerPost(post) && isCampfireComparePost(post)).map((post) => ({
     id: `footer-compare-${post.id}`,
-    label: getLearnDisplayTitle(post),
-    href: `/learn/${post.slug}` as Route
+    label: `${getLearnDisplayTitle(post)}${isCampfirePost(post) ? " · on Campfire ↗" : ""}`,
+    href: getLearnPostHref(post)
   }));
 
 export async function SiteFooter({ navItems: providedNav, showTopBorder = false }: SiteFooterProps) {
   const [navItems, settings, learnPosts] = await Promise.all([
     providedNav ? Promise.resolve(providedNav) : getNavigationItems(),
     getSiteSettings(),
-    getGhostPosts()
+    getLearnPosts()
   ]);
   const footerLogoUrl = settings.footerLogoUrl || settings.logoUrl;
   const footerLinks = navItems.filter((item) => item.showInFooter && !isDuplicateCampfireDemoFooterLink(item));
