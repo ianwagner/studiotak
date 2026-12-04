@@ -12,7 +12,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const hasLearnPage = pages.some((page) => normalizeSlugPath(page.slug) === "/learn");
   const pageEntries = pages
-    .filter((page) => !page.noindex && !page.sitemapExclude && (!normalizeSlugPath(page.slug).startsWith("/learn/") || normalizeSlugPath(page.slug).startsWith("/learn/topics/")))
+    .filter((page) => {
+      const slug = normalizeSlugPath(page.slug);
+      const isCampfirePage = slug === "/campfire" || slug.startsWith("/campfire/");
+      const isAllowedLearnPage = !slug.startsWith("/learn/") || slug.startsWith("/learn/topics/");
+      return !page.noindex && !page.sitemapExclude && !isCampfirePage && isAllowedLearnPage;
+    })
     .map((page) => {
       const slug = normalizeSlugPath(page.slug);
       const url = new URL(slug === "/" ? "/" : slug, siteBase).toString();

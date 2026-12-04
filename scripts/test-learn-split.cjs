@@ -40,6 +40,22 @@ const { middleware } = load('middleware.ts', {
   } }
 });
 (async () => {
+  const nextConfig = (await import('../next.config.mjs')).default('phase-production-build');
+  const redirects = await nextConfig.redirects();
+  const learnRedirects = redirects.filter(redirect => redirect.source.startsWith('/learn/'));
+  assert.equal(learnRedirects.length, 28);
+  assert.ok(learnRedirects.every(redirect =>
+    redirect.permanent && redirect.destination === `https://campfireads.io${redirect.source}`
+  ));
+  assert.ok(!redirects.some(redirect => redirect.source === '/learn/studio-guide'));
+  assert.deepEqual(
+    redirects.find(redirect => redirect.source === '/campfire/ai-instructions'),
+    {
+      source: '/campfire/ai-instructions',
+      destination: 'https://campfireads.io/llms.txt',
+      permanent: true
+    }
+  );
   await ghost.getGhostPostBySlug('studio-guide', 'product-studiotak');
   assert.equal(requestedUrl.searchParams.get('filter'), 'slug:"studio-guide"+tag:product-studiotak');
   const library = await ghost.getLearnPosts();
@@ -61,7 +77,8 @@ const { middleware } = load('middleware.ts', {
     '@/lib/ghost': { getGhostPosts: async () => [studio, campfire, untagged] },
     '@/lib/learnProducts': products,
     '@/lib/pageContent': { getPublishedPages: async () => [
-      { slug: '/learn' }, { slug: '/learn/campfire-guide' },
+      { slug: '/learn' }, { slug: '/learn/campfire-guide' }, { slug: '/campfire' },
+      { slug: '/campfire/demo' }, { slug: '/campfire/ai-instructions' },
       { slug: '/learn/series/make-better-meta-ads' }, { slug: '/learn/topics/learn/meta' }
     ], normalizeSlugPath: slug => slug },
     '@/lib/siteUrl': { getSiteUrl: () => 'https://www.studiotak.co' },
@@ -71,5 +88,6 @@ const { middleware } = load('middleware.ts', {
   assert.ok(urls.includes('https://www.studiotak.co/learn/studio-guide'));
   assert.ok(urls.includes('https://www.studiotak.co/learn/topics/learn/meta'));
   assert.ok(!urls.some(url => url.includes('campfire-guide') || url.includes('/series/') || url.endsWith('/help')));
+  assert.ok(!urls.some(url => new URL(url).pathname === '/campfire' || new URL(url).pathname.startsWith('/campfire/')));
   console.log('Learn split checks passed: product filtering, ordering, destinations, 301s, query preservation, and route fallthrough.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
