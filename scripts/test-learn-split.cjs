@@ -29,7 +29,10 @@ const ghost = load('lib/ghost.ts', { './learnProducts': products }, {
   fetch: async url => {
     requestedUrl = new URL(url);
     const filter = requestedUrl.searchParams.get('filter');
-    return { ok: true, json: async () => ({ posts: filter.includes('slug:') ? (filter.includes('campfire-guide') ? [campfire] : []) : [campfire, studio] }) };
+    const slugMatch = requestedUrl.pathname.match(/\/posts\/slug\/([^/]+)\/$/);
+    const slug = slugMatch ? decodeURIComponent(slugMatch[1]) : null;
+    const posts = slug === campfire.slug ? [campfire] : slug === studio.slug ? [studio] : filter ? [campfire, studio] : [];
+    return { ok: true, json: async () => ({ posts }) };
   }
 });
 const { middleware } = load('middleware.ts', {
@@ -57,7 +60,9 @@ const { middleware } = load('middleware.ts', {
     }
   );
   await ghost.getGhostPostBySlug('studio-guide', 'product-studiotak');
-  assert.equal(requestedUrl.searchParams.get('filter'), 'slug:"studio-guide"+tag:product-studiotak');
+  assert.equal(requestedUrl.pathname, '/ghost/api/content/posts/slug/studio-guide/');
+  assert.equal(requestedUrl.searchParams.get('filter'), null);
+  assert.equal(await ghost.getGhostPostBySlug('studio-guide', 'product-campfire'), null);
   const library = await ghost.getLearnPosts();
   assert.equal(requestedUrl.searchParams.get('filter'), 'tag:[product-studiotak,product-campfire]');
   assert.equal(library[0].slug, 'studio-guide');

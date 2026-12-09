@@ -129,8 +129,6 @@ export async function getGhostPosts(tag?: string | null, productsOnly = false): 
 export async function getGhostPostBySlug(slug: string, tag?: string): Promise<GhostPost | null> {
   const params = new URLSearchParams({
     include: "tags,authors",
-    limit: "1",
-    filter: `slug:${JSON.stringify(slug)}${tag ? `+tag:${normalizeGhostTag(tag)}` : ""}`,
     fields: [
       "id",
       "title",
@@ -152,8 +150,16 @@ export async function getGhostPostBySlug(slug: string, tag?: string): Promise<Gh
       "reading_time"
     ].join(",")
   });
-  const data = await fetchGhost<GhostSingleResponse>("posts/", params);
-  return data?.posts?.[0] ?? null;
+  const data = await fetchGhost<GhostSingleResponse>(
+    `posts/slug/${encodeURIComponent(slug)}/`,
+    params
+  );
+  const post = data?.posts?.[0] ?? null;
+  const normalizedTag = normalizeGhostTag(tag);
+  if (normalizedTag && !post?.tags?.some((postTag) => postTag.slug === normalizedTag)) {
+    return null;
+  }
+  return post;
 }
 
 /** Published standalone pages, kept separate from the Learn post feed. */
